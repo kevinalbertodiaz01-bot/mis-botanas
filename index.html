@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <title>BotanaPro Save v3</title>
+    
+    <style>
+        :root { --accent: #00e676; --bg: #0a0a0a; --card: #171717; --text: #e0e0e0; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: var(--bg); color: var(--text); padding: 10px; margin: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .container { max-width: 500px; margin: auto; background: var(--card); padding: 20px; border-radius: 15px; border: 1px solid #333; }
+        h2 { color: var(--accent); text-align: center; font-size: 1.2rem; margin-top: 0; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        input { 
+            width: 100%; padding: 12px; background: #222; border: 1px solid #444; 
+            color: var(--accent); border-radius: 8px; box-sizing: border-box; font-size: 16px;
+        }
+        label { font-size: 10px; color: #888; text-transform: uppercase; margin-bottom: 3px; display: block; }
+        button { 
+            width: 100%; padding: 16px; background: var(--accent); border: none; 
+            color: #000; font-weight: bold; cursor: pointer; border-radius: 10px; 
+            margin-top: 15px; font-size: 1rem;
+        }
+        .audit-section { margin-top: 20px; border-top: 1px solid #333; padding-top: 15px; }
+        .audit-line { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .math { color: #666; font-size: 10px; font-family: monospace; margin-bottom: 8px; }
+        .highlight-box { background: rgba(0, 230, 118, 0.1); padding: 10px; border-radius: 8px; margin: 10px 0; border: 1px solid var(--accent); }
+        .saved-badge { font-size: 9px; color: var(--accent); text-align: center; margin-top: 5px; opacity: 0.7; }
+    </style>
+</head>
+<body onload="cargarDatos()">
+
+<div class="container">
+    <h2>🎯 BOTANA PRO <small style="font-size: 0.6em; color: #666;">v3.0 (Auto-Save)</small></h2>
+    
+    <div class="grid">
+        <div><label>Precio Bolsa ($)</label><input id="pBolsa" type="number" oninput="guardarYCalcular()"></div>
+        <div><label>Gramos Bolsa</label><input id="gBolsa" type="number" oninput="guardarYCalcular()"></div>
+    </div>
+
+    <div class="grid">
+        <div><label>Pasaje Total ($)</label><input id="pTotal" type="number" oninput="guardarYCalcular()"></div>
+        <div><label>Kilos Surtidos</label><input id="kSurtidos" type="number" oninput="guardarYCalcular()"></div>
+    </div>
+
+    <div class="grid">
+        <div><label>Precio Venta ($)</label><input id="pVenta" type="number" oninput="guardarYCalcular()"></div>
+        <div><label>Meta Ganancia ($)</label><input id="gDeseada" type="number" oninput="guardarYCalcular()"></div>
+    </div>
+
+    <div><label>Costo Empaque Unitario ($)</label><input id="cEmpaque" type="number" step="0.01" oninput="guardarYCalcular()"></div>
+
+    <div id="resultado" class="audit-section">
+        </div>
+    
+    <div class="saved-badge">✓ Datos guardados localmente</div>
+</div>
+
+<script>
+// Función para guardar datos automáticamente mientras escribes
+function guardarYCalcular() {
+    const inputs = ['pBolsa', 'gBolsa', 'pTotal', 'kSurtidos', 'pVenta', 'gDeseada', 'cEmpaque'];
+    const data = {};
+    
+    inputs.forEach(id => {
+        data[id] = document.getElementById(id).value;
+    });
+
+    localStorage.setItem('botanaAppData', JSON.stringify(data));
+    ejecutarCalculos();
+}
+
+// Función para cargar datos al abrir la app
+function cargarDatos() {
+    const saved = localStorage.getItem('botanaAppData');
+    if (saved) {
+        const data = JSON.parse(saved);
+        Object.keys(data).forEach(id => {
+            if(document.getElementById(id)) document.getElementById(id).value = data[id];
+        });
+        ejecutarCalculos();
+    }
+}
+
+function ejecutarCalculos() {
+    const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+
+    const pBolsa = getVal("pBolsa");
+    const gBolsa = getVal("gBolsa");
+    const pTotal = getVal("pTotal");
+    const kSurtidos = getVal("kSurtidos");
+    const pVenta = getVal("pVenta");
+    const gDeseada = getVal("gDeseada");
+    const cEmpaque = getVal("cEmpaque");
+
+    // Evitar división por cero
+    if (gBolsa === 0 || kSurtidos === 0) return;
+
+    const costoGramoPuro = pBolsa / gBolsa;
+    const pasajePorGramo = (pTotal / kSurtidos) / 1000;
+    const costoGramoFinal = costoGramoPuro + pasajePorGramo;
+
+    const dineroDisponibleParaBotana = pVenta - gDeseada - cEmpaque;
+    const gramajeIdeal = dineroDisponibleParaBotana / costoGramoFinal;
+
+    const costoTotalUnitario = (gramajeIdeal * costoGramoFinal) + cEmpaque;
+    const gananciaReal = pVenta - costoTotalUnitario;
+    const porcentajeGanancia = (gananciaReal / costoTotalUnitario) * 100;
+
+    document.getElementById("resultado").innerHTML = `
+        <div class="highlight-box">
+            <div style="text-align:center">
+                <span style="font-size:12px; color:#888">Gramaje Ideal:</span><br>
+                <b style="font-size:24px; color:var(--accent)">${gramajeIdeal > 0 ? gramajeIdeal.toFixed(2) : 0}g</b>
+            </div>
+        </div>
+
+        <div class="audit-line"><span>Costo Gramo (Total):</span> <span>$${costoGramoFinal.toFixed(4)}</span></div>
+        <div class="math">(${costoGramoPuro.toFixed(4)} prod + ${pasajePorGramo.toFixed(4)} pasaje)</div>
+        
+        <div class="audit-line"><span>Inversión x Bolsa:</span> <span>$${costoTotalUnitario.toFixed(2)}</span></div>
+        <div class="audit-line"><span>Ganancia Neta:</span> <span style="color:var(--accent)">$${gananciaReal.toFixed(2)}</span></div>
+        <div class="audit-line"><span>Margen ROI:</span> <span>${porcentajeGanancia > 0 ? porcentajeGanancia.toFixed(1) : 0}%</span></div>
+    `;
+}
+</script>
+
+</body>
+</html>
